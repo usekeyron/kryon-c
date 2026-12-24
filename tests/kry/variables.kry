@@ -1,0 +1,7 @@
+let x = 5;
+let mut y = x * 2;
+y = y + 1;
+x;
+y;
+let x = x + 100;
+x;

@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      # AddressSanitizer can crash with DEADLYSIGNAL on some Linux kernels
+      # because of address randomization. This setting avoids it.
+      - name: Lower mmap randomization (Linux)
+        if: runner.os == 'Linux'
+        run: sudo sysctl vm.mmap_rnd_bits=28
+
+      - name: Build
+        run: make
+
+      - name: Test
+        run: make test
+
+      - name: Test with sanitizers
+        run: make test-san
+
+      - name: Run .kry programs
+        run: make test-kry
+
+      - name: Test kryon check
+        run: make test-check
+
+  # MinGW has no AddressSanitizer, so Windows runs without `make test-san`.
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            make
+            diffutils
+            mingw-w64-ucrt-x86_64-gcc
+
+      - name: Build
+        run: make CC=gcc
+
+      - name: Test
+        run: make test CC=gcc
+
+      - name: Run .kry programs
+        run: make test-kry CC=gcc
+
+      - name: Test kryon check
+        run: make test-check CC=gcc

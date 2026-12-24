@@ -1,0 +1,4 @@
+let name = "Kryon";
+"Hello, " + name;
+"a\tb";
+name == "Kryon";

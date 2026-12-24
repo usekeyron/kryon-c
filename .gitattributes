@@ -1,0 +1,4 @@
+# Keep LF line endings on every system
+*.sh  text eol=lf
+*.kry text eol=lf
+*.out text eol=lf
