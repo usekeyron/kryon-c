@@ -2,11 +2,11 @@ CC     ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic -g
 SAN    ?= -fsanitize=address,undefined -fno-omit-frame-pointer
 
-LIB_SRC := src/lexer.c src/ast.c src/parser.c src/eval.c
+LIB_SRC := src/lexer.c src/ast.c src/parser.c src/eval.c src/repl.c
 HEADERS := $(wildcard src/*.h)
 TESTS   := lexer parser eval
 
-.PHONY: all test test-san test-kry test-check  clean
+.PHONY: all test test-san test-kry test-check test-repl clean
 
 all: build/kryon
 
@@ -37,6 +37,10 @@ test-kry: build/kryon
 # Tests the exit codes and messages of `kryon check`.
 test-check: build/kryon
 	sh tests/run_check.sh
+
+# Pipes input into `kryon repl` and compares what it prints.
+test-repl: build/kryon
+	sh tests/run_repl.sh
 
 clean:
 	rm -rf build

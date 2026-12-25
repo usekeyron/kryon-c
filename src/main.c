@@ -8,6 +8,7 @@
 #include "lexer.h"
 #include "mem.h"
 #include "parser.h"
+#include "repl.h"
 
 #define KRYON_VERSION "0.0.1"
 
@@ -16,6 +17,7 @@ static void print_usage(FILE *out) {
           "\n"
           "Commands:\n"
           "  run <file>      run a .kry file\n"
+          "  repl            start an interactive session\n"
           "  check <file>... check files for syntax errors without running them\n"
           "  tokens <file>   print the tokens of a .kry file (debug)\n"
           "  parse <file>    parse a .kry file and print its syntax tree (debug)\n"
@@ -201,6 +203,13 @@ int main(int argc, char **argv) {
     }
     if (strcmp(cmd, "run") == 0) {
         return cmd_run(argc, argv);
+    }
+    if (strcmp(cmd, "repl") == 0) {
+        if (argc != 2) {
+            fprintf(stderr, "kryon: 'repl' takes no arguments\n");
+            return 2;
+        }
+        return repl_run();
     }
     if (strcmp(cmd, "check") == 0) {
         return cmd_check(argc, argv);
