@@ -39,6 +39,9 @@ jobs:
       - name: Test kryon repl
         run: make test-repl
 
+      - name: Test kryon new
+        run: make test-new
+
   # MinGW has no AddressSanitizer, so Windows runs without `make test-san`.
   windows:
     runs-on: windows-latest
@@ -70,3 +73,6 @@ jobs:
 
       - name: Test kryon repl
         run: make test-repl CC=gcc
+
+      - name: Test kryon new
+        run: make test-new CC=gcc

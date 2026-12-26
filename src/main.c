@@ -7,6 +7,7 @@
 #include "eval.h"
 #include "lexer.h"
 #include "mem.h"
+#include "new.h"
 #include "parser.h"
 #include "repl.h"
 
@@ -17,6 +18,7 @@ static void print_usage(FILE *out) {
           "\n"
           "Commands:\n"
           "  run <file>      run a .kry file\n"
+          "  new <name>      create a new project\n"
           "  repl            start an interactive session\n"
           "  check <file>... check files for syntax errors without running them\n"
           "  tokens <file>   print the tokens of a .kry file (debug)\n"
@@ -203,6 +205,13 @@ int main(int argc, char **argv) {
     }
     if (strcmp(cmd, "run") == 0) {
         return cmd_run(argc, argv);
+    }
+    if (strcmp(cmd, "new") == 0) {
+        if (argc != 3) {
+            fprintf(stderr, "kryon: 'new' needs a project name\n");
+            return 2;
+        }
+        return new_project(argv[2]);
     }
     if (strcmp(cmd, "repl") == 0) {
         if (argc != 2) {

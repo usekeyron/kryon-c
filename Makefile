@@ -2,11 +2,11 @@ CC     ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic -g
 SAN    ?= -fsanitize=address,undefined -fno-omit-frame-pointer
 
-LIB_SRC := src/lexer.c src/ast.c src/parser.c src/eval.c src/repl.c
+LIB_SRC := src/lexer.c src/ast.c src/parser.c src/eval.c src/repl.c src/new.c
 HEADERS := $(wildcard src/*.h)
 TESTS   := lexer parser eval
 
-.PHONY: all test test-san test-kry test-check test-repl clean
+.PHONY: all test test-san test-kry test-check test-repl test-new clean
 
 all: build/kryon
 
@@ -41,6 +41,10 @@ test-check: build/kryon
 # Pipes input into `kryon repl` and compares what it prints.
 test-repl: build/kryon
 	sh tests/run_repl.sh
+
+# Creates projects with `kryon new` in a temporary folder.
+test-new: build/kryon
+	sh tests/run_new.sh
 
 clean:
 	rm -rf build

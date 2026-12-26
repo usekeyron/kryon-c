@@ -1,0 +1,3 @@
+// demo: a new Kryon project
+let name = "Kryon";
+"Hello from " + name + "!";
