@@ -6,7 +6,7 @@ LIB_SRC := src/lexer.c src/ast.c src/parser.c src/eval.c src/repl.c src/new.c
 HEADERS := $(wildcard src/*.h)
 TESTS   := lexer parser eval
 
-.PHONY: all test test-san test-kry test-check test-repl test-new clean
+.PHONY: all test test-san test-kry test-check test-repl test-new compare clean
 
 all: build/kryon
 
@@ -45,6 +45,10 @@ test-repl: build/kryon
 # Creates projects with `kryon new` in a temporary folder.
 test-new: build/kryon
 	sh tests/run_new.sh
+
+# Compares the Python prototype with the C version: make compare PY="..."
+compare: build/kryon
+	sh tests/compare.sh
 
 clean:
 	rm -rf build
