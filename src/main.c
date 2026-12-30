@@ -11,7 +11,7 @@
 #include "parser.h"
 #include "repl.h"
 
-#define KRYON_VERSION "0.0.1"
+#define KRYON_VERSION "0.1.0-alpha"
 
 static void print_usage(FILE *out) {
     fputs("Usage: kryon <command> [arguments]\n"
