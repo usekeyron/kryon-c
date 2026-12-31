@@ -31,7 +31,8 @@ static bool eval_source(const char *src, char *out, size_t cap,
         Value v;
         ok = eval_expr(env, program->items[program->count - 1]->expr, &v, err);
         if (ok) {
-            value_format(v, out, cap); /* before the Env frees strings */
+            value_format(v, out, cap);
+            value_release(v);
         }
     }
     env_free(env);
@@ -150,6 +151,32 @@ static void test_strings(void) {
     check_error("\"a\" == 1;", "cannot compare string with int", 1, 5);
 }
 
+/* Rewriting a string many times must not keep the old copies alive. */
+static void test_string_memory(void) {
+    ParseError perr;
+    RuntimeError err;
+    Program *setup = parse_program("let mut s = \"\"; let t = \"x\";", &perr);
+    Program *step = parse_program("s = s + t; s == t;", &perr);
+    Env *env = env_new();
+    bool ok = setup != NULL && step != NULL;
+    for (size_t i = 0; ok && i < setup->count; i++) {
+        ok = exec_stmt(env, setup->items[i], NULL, &err);
+    }
+    size_t before = kstr_live_count();
+    for (int n = 0; ok && n < 5000; n++) {
+        ok = exec_stmt(env, step->items[0], NULL, &err) &&
+             exec_stmt(env, step->items[1], NULL, &err);
+    }
+    checks++;
+    if (!ok || before != 2 || kstr_live_count() != before) {
+        failures++;
+        fprintf(stderr, "FAIL: strings pile up: %zu alive\n", kstr_live_count());
+    }
+    env_free(env);
+    program_free(setup);
+    program_free(step);
+}
+
 static void test_runtime_errors(void) {
     check_error("1 / 0;", "division by zero", 1, 3);
     check_error("5 % 0;", "modulo by zero", 1, 3);
@@ -181,8 +208,16 @@ int main(void) {
     test_logic();
     test_variables();
     test_strings();
+    test_string_memory();
     test_runtime_errors();
     test_overflow();
+
+    /* after every test, including the failing programs, nothing is left */
+    checks++;
+    if (kstr_live_count() != 0) {
+        failures++;
+        fprintf(stderr, "FAIL: %zu strings leaked\n", kstr_live_count());
+    }
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures == 0 ? 0 : 1;

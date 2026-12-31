@@ -2,7 +2,7 @@ CC     ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic -g
 SAN    ?= -fsanitize=address,undefined -fno-omit-frame-pointer
 
-LIB_SRC := src/lexer.c src/ast.c src/parser.c src/eval.c src/repl.c src/new.c
+LIB_SRC := src/lexer.c src/ast.c src/parser.c src/eval.c src/str.c  src/repl.c src/new.c
 HEADERS := $(wildcard src/*.h)
 TESTS   := lexer parser eval
 
