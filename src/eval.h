@@ -6,6 +6,7 @@
 #include <stdio.h>
 
 #include "ast.h"
+#include "str.h"
 
 typedef enum {
     VAL_INT,
@@ -20,10 +21,7 @@ typedef struct {
         int64_t i;
         double f;
         bool b;
-        struct {
-            const char *data; /* owned by the Env, not NUL-terminated */
-            size_t length;
-        } s;
+        KStr *str; /* the Value holds one reference */
     } as;
 } Value;
 
@@ -49,6 +47,10 @@ Env *env_new(void);
 void env_free(Env *env);
 
 /* ---- running code ---- */
+
+/* Drops the reference a Value holds. Call it once for every Value that
+   eval_expr() returned. */
+void value_release(Value value);
 
 /* Evaluates an expression. On error returns false and fills in `err`. */
 bool eval_expr(Env *env, const Expr *expr, Value *out, RuntimeError *err);
