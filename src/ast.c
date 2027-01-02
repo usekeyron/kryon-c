@@ -29,6 +29,8 @@ void stmt_free(Stmt *stmt) {
         return;
     }
     expr_free(stmt->expr);
+    program_free(stmt->body);
+    stmt_free(stmt->other);
     free(stmt);
 }
 
@@ -147,26 +149,50 @@ char *expr_to_string(const Expr *expr) {
     return sb.data;
 }
 
+static void write_stmt(StrBuf *sb, const Stmt *s) {
+    switch (s->kind) {
+    case STMT_LET:
+    case STMT_ASSIGN:
+        sb_puts(sb, s->kind == STMT_ASSIGN ? "(= "
+                    : s->is_mut            ? "(let mut "
+                                           : "(let ");
+        sb_append(sb, s->name, s->name_length);
+        sb_puts(sb, " ");
+        write_expr(sb, s->expr);
+        sb_puts(sb, ")");
+        break;
+    case STMT_EXPR:
+        write_expr(sb, s->expr);
+        break;
+    case STMT_BLOCK:
+        sb_puts(sb, "(block");
+        for (size_t i = 0; i < s->body->count; i++) {
+            sb_puts(sb, " ");
+            write_stmt(sb, s->body->items[i]);
+        }
+        sb_puts(sb, ")");
+        break;
+    case STMT_IF: {
+        Stmt then = {.kind = STMT_BLOCK, .body = s->body};
+        sb_puts(sb, "(if ");
+        write_expr(sb, s->expr);
+        sb_puts(sb, " ");
+        write_stmt(sb, &then);
+        if (s->other != NULL) {
+            sb_puts(sb, " ");
+            write_stmt(sb, s->other);
+        }
+        sb_puts(sb, ")");
+        break;
+    }
+    }
+}
+
 char *program_to_string(const Program *program) {
     StrBuf sb;
     sb_init(&sb);
     for (size_t i = 0; i < program->count; i++) {
-        const Stmt *s = program->items[i];
-        if (s->kind == STMT_LET) {
-            sb_puts(&sb, s->is_mut ? "(let mut " : "(let ");
-            sb_append(&sb, s->name, s->name_length);
-            sb_puts(&sb, " ");
-            write_expr(&sb, s->expr);
-            sb_puts(&sb, ")");
-        } else if (s->kind == STMT_ASSIGN) {
-            sb_puts(&sb, "(= ");
-            sb_append(&sb, s->name, s->name_length);
-            sb_puts(&sb, " ");
-            write_expr(&sb, s->expr);
-            sb_puts(&sb, ")");
-        }  else {
-            write_expr(&sb, s->expr);
-        }
+        write_stmt(&sb, program->items[i]);
         sb_puts(&sb, "\n");
     }
     return sb.data;

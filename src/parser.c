@@ -206,8 +206,74 @@ static Expr *parse_expr(Parser *p, int min_bp) {
     return e;
 }
 
+static Stmt *parse_statement(Parser *p);
+
+/* `{ statement* }` */
+static Program *parse_block(Parser *p) {
+    if (!expect(p, TOK_LBRACE, "expected '{'")) {
+        return NULL;
+    }
+    Program *body = program_new();
+    while (p->cur.type != TOK_RBRACE && p->cur.type != TOK_EOF) {
+        Stmt *s = parse_statement(p);
+        if (s == NULL) {
+            program_free(body);
+            return NULL;
+        }
+        program_push(body, s);
+    }
+    if (!expect(p, TOK_RBRACE, "expected '}' at end of block")) {
+        program_free(body);
+        return NULL;
+    }
+    return body;
+}
+
+/* `if expr block [else (if | block)]`. Blocks and `else if` chains count
+ * towards MAX_DEPTH, like nested expressions. */
+static Stmt *parse_if(Parser *p) {
+    Token start = p->cur;
+    if (p->depth >= MAX_DEPTH) {
+        fail(p, start, "statement is nested too deeply");
+        return NULL;
+    }
+    advance(p); /* if */
+
+    Stmt *s = new_stmt(STMT_IF, start);
+    p->depth++;
+    s->expr = parse_expr(p, 0);
+    if (s->expr != NULL) {
+        s->body = parse_block(p);
+    }
+    if (s->body != NULL && p->cur.type == TOK_ELSE) {
+        advance(p);
+        if (p->cur.type == TOK_IF) {
+            s->other = parse_if(p);
+        } else {
+            Stmt *block = new_stmt(STMT_BLOCK, p->cur);
+            block->body = parse_block(p);
+            if (block->body == NULL) {
+                stmt_free(block);
+            } else {
+                s->other = block;
+            }
+        }
+    }
+    p->depth--;
+
+    if (p->failed) {
+        stmt_free(s);
+        return NULL;
+    }
+    return s;
+}
+
 static Stmt *parse_statement(Parser *p) {
     Token start = p->cur;
+
+    if (start.type == TOK_IF) {
+        return parse_if(p);
+    }
 
     if (start.type == TOK_LET) {
         advance(p);

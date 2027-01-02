@@ -107,6 +107,18 @@ static void test_statements(void) {
                   "(let mut x 1)\n(= x (+ x 1))\n");
 }
 
+static void test_if(void) {
+    check_program("if x { y; }", "(if x (block y))\n");
+    check_program("if a < 1 { } else { b = 2; }",
+                  "(if (< a 1) (block) (block (= b 2)))\n");
+    check_program("if a { } else if b { 1; } else { 2; } 3;",
+                  "(if a (block) (if b (block 1) (block 2)))\n3\n");
+    check_error("if x y;", "expected '{'", 1, 6);
+    check_error("if x { y;", "expected '}'", 1, 10);
+    check_error("if x { } else y;", "expected '{'", 1, 15);
+    check_error("else { }", "expected expression", 1, 1);
+}
+
 static void test_errors(void) {
     check_error("let = 5;", "expected variable name", 1, 5);
     check_error("let x 5;", "expected '='", 1, 7);
@@ -161,6 +173,7 @@ int main(void) {
     test_grouping_and_unary();
     test_statements();
     test_errors();
+    test_if();
     test_expression_must_end();
     test_deep_nesting();
 

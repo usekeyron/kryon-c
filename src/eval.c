@@ -515,13 +515,48 @@ bool eval_expr(Env *env, const Expr *expr, Value *out, RuntimeError *err) {
 
 /* ---- statements ---- */
 
+/* Runs the statements of a block in their own scope: variables declared
+ * inside are dropped at the end, also after an error. */
+static bool exec_block(Env *env, const Program *body, FILE *out,
+                       RuntimeError *err) {
+    size_t mark = env->count;
+    bool ok = true;
+    for (size_t i = 0; ok && i < body->count; i++) {
+        ok = exec_stmt(env, body->items[i], out, err);
+    }
+    while (env->count > mark) {
+        value_release(env->vars[--env->count].value);
+    }
+    return ok;
+}
+
 bool exec_stmt(Env *env, const Stmt *stmt, FILE *out, RuntimeError *err) {
+    if (stmt->kind == STMT_BLOCK) {
+        return exec_block(env, stmt->body, out, err);
+    }
+    
     Value v;
     if (!eval_expr(env, stmt->expr, &v, err)) {
         return false;
     }
 
     switch (stmt->kind) {
+    case STMT_BLOCK: /* habdled above */
+        break;
+
+    case STMT_IF: {
+        if (v.type != VAL_BOOL) {
+            const char *got = type_name(v);
+            value_release(v);
+            return rt_fail(err, stmt->expr->line, stmt->expr->col,
+                           "condition must be a bool, got %s", got);
+        }
+        if (v.as.b) {
+            return exec_block(env, stmt->body, out, err);
+        }
+        return stmt->other == NULL || exec_stmt(env, stmt->other, out, err);
+    }
+
     case STMT_LET:
         env_define(env, stmt->name, stmt->name_length, v, stmt->is_mut);
         return true;

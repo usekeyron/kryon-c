@@ -1,0 +1,11 @@
+let x = 7;
+if x < 5 {
+    "small";
+} else if x < 10 {
+    "medium";
+} else {
+    "large";
+}
+let mut total = 0;
+if x == 7 { let bonus = 3; total = x + bonus; }
+total;
