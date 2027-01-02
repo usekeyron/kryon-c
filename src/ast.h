@@ -44,22 +44,28 @@ struct Expr {
 /* ---- statements ---- */
 
 typedef enum {
-    STMT_LET,    /* let [mut] name = expr; */
-    STMT_ASSIGN, /* name = expr; */
-    STMT_EXPR    /* expr; */
+    STMT_LET,     /* let [mut] name = expr; */
+    STMT_ASSIGN,  /* name = expr; */
+    STMT_EXPR,    /* expr; */
+    STMT_IF,      /* if expr { body } else other */
+    STMT_BLOCK    /* { body }, only after `else` */
 } StmtKind;
 
-typedef struct {
+struct Program;
+
+typedef struct Stmt  {
     StmtKind kind;
     int line;
     int col;
     bool is_mut;            /* STMT_LET only  */
     const char *name;       /* STMT_LET and STMT_ASSIGN, points into the source text  */
     size_t name_length;     /* STMT_LET and STMT_ASSIGN */
-    Expr *expr;             /* the initializer, or the expression itself  */
+    Expr *expr;             /* the initializer, the new value, or the expression, or the condition */
+    struct Program *body;   /* STMT_IF and STMT_BLOCK: statements in braces */
+    struct Stmt *other;     /* STMT_IF: the `else` part (block or if), or NULL */
 } Stmt;
 
-typedef struct {
+typedef struct Program  {
     Stmt **items;
     size_t count;
     size_t cap;

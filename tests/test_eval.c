@@ -177,6 +177,20 @@ static void test_string_memory(void) {
     program_free(step);
 }
 
+static void test_if(void) {
+    check_value("let mut x = 0; if 1 < 2 { x = 1; } x;", "1");
+    check_value("let mut x = 0; if 1 > 2 { x = 1; } else { x = 2; } x;", "2");
+    check_value("let mut x = 0; if 1 > 2 { } else if 2 > 1 { x = 3; } "
+                "else { x = 4; } x;", "3");
+    check_value("let mut x = 5; if 1 > 2 { x = 1; } x;", "5");
+    check_value("let x = \"a\"; if 1 < 2 { let x = \"b\"; x; } x;", "a");
+    check_error("if 1 { }", "condition must be a bool, got int", 1, 4);
+    check_error("if \"s\" { }", "condition must be a bool, got string", 1, 4);
+    check_error("if 1 < 2 { let y = \"s\"; } y;", "undefined variable 'y'", 1,
+                27);
+    check_error("if 1 < 2 { let s = \"s\"; 1 / 0; }", "division by zero", 1, 27);
+}
+
 static void test_runtime_errors(void) {
     check_error("1 / 0;", "division by zero", 1, 3);
     check_error("5 % 0;", "modulo by zero", 1, 3);
@@ -209,6 +223,7 @@ int main(void) {
     test_variables();
     test_strings();
     test_string_memory();
+    test_if();
     test_runtime_errors();
     test_overflow();
 

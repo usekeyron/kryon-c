@@ -18,6 +18,23 @@ y;                  // an expression statement prints its value: 11
 - Assignment may change the type of the value.
 - Comments start with `//` and run to the end of the line.
 
+## if / else
+
+```
+if x < 5 {
+    "small";
+} else if x < 10 {
+    "medium";
+} else {
+    "large";
+}
+```
+
+- The condition must be a `bool`. No parentheses are needed around it.
+- Braces are required. No `;` follows the closing breace.
+- Each block has its own scope: a `let` inside it ends at `}`.
+- In the REPL, write `} else {` on one line.
+
 ## Types
 
 | Type | Examples | Notes |
@@ -53,5 +70,5 @@ variable, a type mismatch, and assignment to an immutable variable.
 
 ## Not implemented yet
 
-`fn`, `struct`, `if`, `else`, `while`, `for`, and `return` are reserved
+`fn`, `struct`, `while`, `for`, and `return` are reserved
 keywords, but the parser does not accept these constructs yet.
